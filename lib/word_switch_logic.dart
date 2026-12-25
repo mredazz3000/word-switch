@@ -43,14 +43,13 @@ abstract class WordSwitchStore {
 /// الوقت ده مش بيتحسب، عشان الرقم يبقى معناه حقيقي.
 class WordSwitchController extends ChangeNotifier {
   WordSwitchController({
-    required WordSwitchStore store,
+    required this.store,
     DateTime Function()? clock,
-  })  : _store = store,
-        _clock = clock ?? DateTime.now {
+  })  : _clock = clock ?? DateTime.now {
     _segmentStart = _clock();
   }
 
-  final WordSwitchStore _store;
+  final WordSwitchStore store;
   final DateTime Function() _clock;
 
   List<String> _words = List<String>.of(kDefaultWords);
@@ -60,7 +59,6 @@ class WordSwitchController extends ChangeNotifier {
   DateTime _segmentStart = DateTime.fromMillisecondsSinceEpoch(0);
   bool _running = true;
   bool _loaded = false;
-  int _savesQueued = 0;
   int _savesDone = 0;
 
   List<String> get words => List<String>.unmodifiable(_words);
@@ -79,7 +77,7 @@ class WordSwitchController extends ChangeNotifier {
   int get savesDone => _savesDone;
 
   Future<void> load() async {
-    final WordSwitchData? data = await _store.load();
+    final WordSwitchData? data = await store.load();
     if (data != null) {
       _words = List<String>.of(data.words);
       _activeIndex = data.activeIndex.clamp(0, 1);
@@ -158,7 +156,6 @@ class WordSwitchController extends ChangeNotifier {
   }
 
   void _save() {
-    _savesQueued++;
     final WordSwitchData snapshot = WordSwitchData(
       words: List<String>.of(_words),
       activeIndex: _activeIndex,
@@ -167,7 +164,7 @@ class WordSwitchController extends ChangeNotifier {
         elapsedFor(1).inMilliseconds,
       ],
     );
-    _store.save(snapshot).whenComplete(() {
+    store.save(snapshot).whenComplete(() {
       _savesDone++;
     });
   }
