@@ -2,13 +2,23 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import 'editor_sheet.dart';
 import 'word_switch_logic.dart';
 
 const Color kGreen = Color(0xFF35E08F);
 const Color kRed = Color(0xFFFF4D5E);
 const Color kBackground = Color(0xFF070B09);
+const Color kMuted = Color(0xFF4A4F4C);
+const Color kCaption = Color(0xFF56645C);
+
+const double kGlowSize = 330;
+const double kToggleHeight = 80;
+const double kToggleWidth = 156;
+
+/// الكلمة في نص الجزء بتاعها، والعدّاد تحتها، فالمركز الحقيقي للكلمة
+/// أعلى من نص الجزء بحوالي نص ارتفاع العدّاد.
+const double kWordCounterOffset = 12;
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -121,76 +131,98 @@ class _WordSwitchScreenState extends State<WordSwitchScreen>
                 colors: <Color>[Color(0xFF0D1611), kBackground],
               ),
             ),
-            child: Stack(
-              children: <Widget>[
-                // الهالة بتتحرك بين الكلمتين بدل ما تنور وتطفي.
-                AnimatedAlign(
-                  alignment: firstActive
-                      ? const Alignment(0, -0.46)
-                      : const Alignment(0, 0.46),
-                  duration: const Duration(milliseconds: 520),
-                  curve: Curves.easeInOutCubic,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 520),
-                    curve: Curves.easeInOutCubic,
-                    width: 330,
-                    height: 330,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: <Color>[
-                          activeColor.withValues(alpha: 0.30),
-                          activeColor.withValues(alpha: 0.06),
-                          activeColor.withValues(alpha: 0.0),
-                        ],
-                        stops: const <double>[0.0, 0.55, 1.0],
+            child: SafeArea(
+              child: Column(
+                children: <Widget>[
+                  _Header(onEdit: _openEditor),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (BuildContext context, BoxConstraints box) {
+                        final double paneHeight =
+                            (box.maxHeight - kToggleHeight) / 2;
+                        // مركز كل كلمة محسوب من نفس تقسيم الأعمدة، عشان الهالة
+                        // تقع على الكلمة نفسها على أي مقاس شاشة.
+                        final double centerFirst =
+                            paneHeight / 2 - kWordCounterOffset;
+                        final double centerSecond =
+                            paneHeight + kToggleHeight + paneHeight / 2 -
+                                kWordCounterOffset;
+                        return Stack(
+                          children: <Widget>[
+                            // الهالة بتتحرك بين الكلمتين بدل ما تنور وتطفي.
+                            // IgnorePointer عشان ماتبلعش الضغط على المفتاح.
+                            IgnorePointer(
+                              child: AnimatedPositioned(
+                                duration: const Duration(milliseconds: 520),
+                                curve: Curves.easeInOutCubic,
+                                left: (box.maxWidth - kGlowSize) / 2,
+                                top: (firstActive ? centerFirst : centerSecond) -
+                                    kGlowSize / 2,
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 520),
+                                  curve: Curves.easeInOutCubic,
+                                  width: kGlowSize,
+                                  height: kGlowSize,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      colors: <Color>[
+                                        activeColor.withValues(alpha: 0.30),
+                                        activeColor.withValues(alpha: 0.06),
+                                        activeColor.withValues(alpha: 0.0),
+                                      ],
+                                      stops: const <double>[0.0, 0.55, 1.0],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Column(
+                              children: <Widget>[
+                                Expanded(
+                                  child: WordPane(
+                                    word: c.words[0],
+                                    active: firstActive,
+                                    color: kGreen,
+                                    total: c.elapsedFor(0),
+                                    onTap: _toggle,
+                                  ),
+                                ),
+                                SwitchToggle(
+                                  activeColor: activeColor,
+                                  firstActive: firstActive,
+                                  onTap: _toggle,
+                                ),
+                                Expanded(
+                                  child: WordPane(
+                                    word: c.words[1],
+                                    active: !firstActive,
+                                    color: kRed,
+                                    total: c.elapsedFor(1),
+                                    onTap: _toggle,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 18),
+                    child: Text(
+                      'دوس على أي كلمة أو على المفتاح',
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: 'Cairo',
+                        fontSize: 12.5,
+                        color: kCaption,
                       ),
                     ),
                   ),
-                ),
-                SafeArea(
-                  child: Column(
-                    children: <Widget>[
-                      _Header(onEdit: _openEditor),
-                      Expanded(
-                        child: WordPane(
-                          word: c.words[0],
-                          active: firstActive,
-                          color: kGreen,
-                          total: c.elapsedFor(0),
-                          onTap: _toggle,
-                        ),
-                      ),
-                      SwitchToggle(
-                        activeColor: activeColor,
-                        firstActive: firstActive,
-                        onTap: _toggle,
-                      ),
-                      Expanded(
-                        child: WordPane(
-                          word: c.words[1],
-                          active: !firstActive,
-                          color: kRed,
-                          total: c.elapsedFor(1),
-                          onTap: _toggle,
-                        ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 18),
-                        child: Text(
-                          'دوس على أي كلمة أو على المفتاح',
-                          textDirection: TextDirection.rtl,
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontSize: 12.5,
-                            color: Color(0xFF56645C),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -207,15 +239,9 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 20, 0),
+      padding: const EdgeInsets.fromLTRB(8, 6, 20, 0),
       child: Row(
         children: <Widget>[
-          IconButton(
-            onPressed: onEdit,
-            tooltip: 'تغيير الكلمتين',
-            icon: const Icon(Icons.tune_rounded, color: Color(0xFF7D8F86)),
-          ),
-          const Spacer(),
           const Text(
             'تبديل',
             style: TextStyle(
@@ -224,6 +250,12 @@ class _Header extends StatelessWidget {
               fontWeight: FontWeight.w600,
               color: Color(0xFF7D8F86),
             ),
+          ),
+          const Spacer(),
+          IconButton(
+            onPressed: onEdit,
+            tooltip: 'تغيير الكلمتين',
+            icon: const Icon(Icons.tune_rounded, color: Color(0xFF7D8F86)),
           ),
         ],
       ),
@@ -249,7 +281,7 @@ class WordPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color wordColor = active ? color : const Color(0xFF4A4F4C);
+    final Color wordColor = active ? color : kMuted;
     return Semantics(
       button: true,
       label: word,
@@ -261,7 +293,7 @@ class WordPane extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: AnimatedDefaultTextStyle(
@@ -297,9 +329,7 @@ class WordPane extends StatelessWidget {
                   fontFamily: 'Cairo',
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: active
-                      ? color.withValues(alpha: 0.80)
-                      : const Color(0xFF4A4F4C),
+                  color: active ? color.withValues(alpha: 0.80) : kMuted,
                 ),
                 child: Text(
                   'الإجمالي ${formatDuration(total)}',
@@ -335,15 +365,16 @@ class SwitchToggle extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          width: 156,
-          height: 80,
+          width: kToggleWidth,
+          height: kToggleHeight,
           decoration: BoxDecoration(
             color: const Color(0xFF101815),
-            borderRadius: BorderRadius.circular(40),
+            borderRadius: BorderRadius.circular(kToggleHeight / 2),
             border: Border.all(color: const Color(0xFF22302A), width: 1.5),
           ),
           child: AnimatedAlign(
-            alignment: firstActive ? Alignment.centerRight : Alignment.centerLeft,
+            alignment:
+                firstActive ? Alignment.centerRight : Alignment.centerLeft,
             duration: const Duration(milliseconds: 420),
             curve: Curves.easeInOutCubic,
             child: Padding(
@@ -374,197 +405,6 @@ class SwitchToggle extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class WordEditorSheet extends StatefulWidget {
-  const WordEditorSheet({super.key, required this.controller});
-
-  final WordSwitchController controller;
-
-  @override
-  State<WordEditorSheet> createState() => _WordEditorSheetState();
-}
-
-class _WordEditorSheetState extends State<WordEditorSheet> {
-  late final TextEditingController _first =
-      TextEditingController(text: widget.controller.words[0]);
-  late final TextEditingController _second =
-      TextEditingController(text: widget.controller.words[1]);
-  String? _error;
-
-  @override
-  void dispose() {
-    _first.dispose();
-    _second.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final bool ok = widget.controller.setWords(_first.text, _second.text);
-    if (!ok) {
-      setState(() {
-        _error = 'اكتب كلمتين، كل واحدة من ١ لـ $kMaxWordLength حرف';
-      });
-      return;
-    }
-    Navigator.of(context).pop();
-  }
-
-  Future<void> _confirmReset() async {
-    final bool? yes = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        backgroundColor: const Color(0xFF0E1512),
-        title: const Text('تصفير العدادات', textDirection: TextDirection.rtl),
-        content: const Text(
-          'هيرجع عدّاد الكلمتين لصفر. الكلمتين نفسهم مش هيتغيّروا.',
-          textDirection: TextDirection.rtl,
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('صفّر'),
-          ),
-        ],
-      ),
-    );
-    if (yes == true) {
-      widget.controller.resetTotals();
-      if (mounted) Navigator.of(context).pop();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const Text(
-            'الكلمتين',
-            textDirection: TextDirection.rtl,
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _first,
-            textDirection: TextDirection.ltr,
-            maxLength: kMaxWordLength,
-            style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 20),
-            decoration: const InputDecoration(
-              labelText: 'الكلمة اللي فوق',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 6),
-          TextField(
-            controller: _second,
-            textDirection: TextDirection.ltr,
-            maxLength: kMaxWordLength,
-            style: const TextStyle(fontFamily: 'SpaceGrotesk', fontSize: 20),
-            decoration: const InputDecoration(
-              labelText: 'الكلمة اللي تحت',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                _error!,
-                textDirection: TextDirection.rtl,
-                style: const TextStyle(color: kRed, fontSize: 13),
-              ),
-            ),
-          const SizedBox(height: 8),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: FilledButton(
-                  onPressed: _save,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: kGreen,
-                    foregroundColor: kBackground,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: const Text('حفظ'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: const Text('إلغاء'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          TextButton(
-            onPressed: _confirmReset,
-            child: const Text('تصفير العدادات'),
-          ),
-          const Text(
-            'العدّاد بيعدّ بس والتطبيق مفتوح قدامك.',
-            textDirection: TextDirection.rtl,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Color(0xFF56645C)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// التخزين على الجهاز.
-class PrefsWordSwitchStore implements WordSwitchStore {
-  static const String _wordsKey = 'words';
-  static const String _activeKey = 'activeIndex';
-  static const String _totalsKey = 'totalsMs';
-
-  @override
-  Future<WordSwitchData?> load() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final List<String>? words = prefs.getStringList(_wordsKey);
-    if (words == null || words.length != 2) return null;
-    final List<String>? totals = prefs.getStringList(_totalsKey);
-    final List<int> totalsMs = <int>[0, 0];
-    if (totals != null && totals.length == 2) {
-      for (int i = 0; i < 2; i++) {
-        totalsMs[i] = int.tryParse(totals[i]) ?? 0;
-      }
-    }
-    return WordSwitchData(
-      words: words,
-      activeIndex: prefs.getInt(_activeKey) ?? 0,
-      totalMilliseconds: totalsMs,
-    );
-  }
-
-  @override
-  Future<void> save(WordSwitchData data) async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_wordsKey, data.words);
-    await prefs.setInt(_activeKey, data.activeIndex);
-    await prefs.setStringList(
-      _totalsKey,
-      data.totalMilliseconds.map((int ms) => ms.toString()).toList(),
     );
   }
 }

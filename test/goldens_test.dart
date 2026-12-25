@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:word_switch/main.dart';
 import 'package:word_switch/word_switch_logic.dart';
 
@@ -21,6 +21,7 @@ Future<void> loadAppFonts() async {
   const Map<String, String> fonts = <String, String>{
     'SpaceGrotesk': 'assets/fonts/SpaceGrotesk.ttf',
     'Cairo': 'assets/fonts/Cairo.ttf',
+    'MaterialIcons': 'fonts/MaterialIcons-Regular.otf',
   };
   for (final MapEntry<String, String> entry in fonts.entries) {
     final FontLoader loader = FontLoader(entry.key);
@@ -65,6 +66,19 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   }
 
+  testWidgets('الضغط على المفتاح بيبدّل الكلمة فعلاً',
+      (WidgetTester tester) async {
+    await pumpApp(tester);
+    expect(controller.activeIndex, 0);
+    await tester.tap(find.byType(SwitchToggle));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(controller.activeIndex, 1, reason: 'المفتاح مش بيبدّل');
+    await tester.tap(find.byType(WordPane).first);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(controller.activeIndex, 0, reason: 'الضغط على الكلمة مش بيبدّل');
+    await finish(tester);
+  });
+
   testWidgets('غلاف: Focus شغالة فوق باللون الأخضر', (WidgetTester tester) async {
     await pumpApp(tester);
     await expectLater(
@@ -78,6 +92,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.byType(SwitchToggle));
     await tester.pump(const Duration(milliseconds: 180));
+    expect(controller.activeIndex, 1);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/02_mid_switch.png'),
@@ -90,6 +105,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.byType(SwitchToggle));
     await tester.pump(const Duration(milliseconds: 600));
+    expect(controller.activeIndex, 1);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/03_rest_active.png'),
@@ -105,6 +121,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     now = now.add(const Duration(seconds: 42));
     await tester.pump(const Duration(seconds: 1));
+    expect(controller.elapsedFor(0), const Duration(seconds: 95));
+    expect(controller.elapsedFor(1), const Duration(seconds: 42));
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/04_counters.png'),
