@@ -151,13 +151,13 @@ class _WordSwitchScreenState extends State<WordSwitchScreen>
                           children: <Widget>[
                             // الهالة بتتحرك بين الكلمتين بدل ما تنور وتطفي.
                             // IgnorePointer عشان ماتبلعش الضغط على المفتاح.
-                            IgnorePointer(
-                              child: AnimatedPositioned(
-                                duration: const Duration(milliseconds: 520),
-                                curve: Curves.easeInOutCubic,
-                                left: (box.maxWidth - kGlowSize) / 2,
-                                top: (firstActive ? centerFirst : centerSecond) -
-                                    kGlowSize / 2,
+                            AnimatedPositioned(
+                              duration: const Duration(milliseconds: 520),
+                              curve: Curves.easeInOutCubic,
+                              left: (box.maxWidth - kGlowSize) / 2,
+                              top: (firstActive ? centerFirst : centerSecond) -
+                                  kGlowSize / 2,
+                              child: IgnorePointer(
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 520),
                                   curve: Curves.easeInOutCubic,
