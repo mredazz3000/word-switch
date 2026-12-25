@@ -96,7 +96,10 @@ class WordSwitchController extends ChangeNotifier {
   /// بينقل الشغل من الكلمة الحالية للتانية.
   void toggle() {
     if (_running) {
-      _totals[_activeIndex] = _totals[_activeIndex] + _segmentElapsed;
+      // بنحسب الوقت من الساعة نفسها مش من آخر tick، عشان أي جزء من الثانية
+      // عدّى بين آخر تحديث للشاشة والضغطة مايضيعش.
+      _totals[_activeIndex] =
+          _totals[_activeIndex] + _clock().difference(_segmentStart);
     }
     _activeIndex = _activeIndex == 0 ? 1 : 0;
     _segmentElapsed = Duration.zero;
