@@ -91,6 +91,7 @@ void main() {
   testWidgets('منتصف الحركة: الهالة بين الكلمتين', (WidgetTester tester) async {
     await pumpApp(tester);
     await tester.tap(find.byType(SwitchToggle));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 180));
     expect(controller.activeIndex, 1);
     await expectLater(
@@ -104,6 +105,7 @@ void main() {
       (WidgetTester tester) async {
     await pumpApp(tester);
     await tester.tap(find.byType(SwitchToggle));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(controller.activeIndex, 1);
     await expectLater(
@@ -118,6 +120,7 @@ void main() {
     now = now.add(const Duration(seconds: 95));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.byType(SwitchToggle));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     now = now.add(const Duration(seconds: 42));
     await tester.pump(const Duration(seconds: 1));
@@ -133,6 +136,7 @@ void main() {
   testWidgets('شاشة تغيير الكلمتين', (WidgetTester tester) async {
     await pumpApp(tester);
     await tester.tap(find.byIcon(Icons.tune_rounded));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
     await expectLater(
