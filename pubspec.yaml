@@ -1,0 +1,32 @@
+name: word_switch
+description: "Word Switch — كلمتين، واحدة شغالة والتانية مستنية. بتبدّل بينهم بضغطة."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/fonts/OFL-SpaceGrotesk.txt
+    - assets/fonts/OFL-Cairo.txt
+  fonts:
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo.ttf
